@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatGPT, Grammarly, Gemini AI Quiz</title>
+<style>
+  :root { --ink:#172033; --line:#d8dce3; --accent:#23408e; --ok:#146c43; --okbg:#dcf4e6; --no:#b42318; --nobg:#fde4e1; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#f3f4f6; color:var(--ink); font-family:system-ui,"Noto Sans Devanagari","Nirmala UI",sans-serif; line-height:1.6; }
+  header { position:sticky; top:0; background:var(--accent); color:#fff; font-weight:700; font-size:1.1rem; }
+  .bar, main { max-width:700px; margin:0 auto; }
+  .bar { display:flex; justify-content:space-between; padding:12px 18px; }
+  main { padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; }
+  h1, h2 { font-size:1.3rem; line-height:1.55; margin-bottom:16px; }
+  button { font:inherit; cursor:pointer; border-radius:8px; }
+  button:focus-visible { outline:3px solid #e0a100; outline-offset:2px; }
+  .option { display:block; width:100%; text-align:left; background:#fff; color:var(--ink); border:2px solid var(--line); padding:12px 14px; margin-bottom:10px; font-size:1.1rem; }
+  .option:disabled { cursor:default; }
+  .option.correct { background:var(--okbg); border-color:var(--ok); font-weight:700; }
+  .option.wrong { background:var(--nobg); border-color:var(--no); }
+  #explain { border-left:4px solid var(--accent); background:#eef1fa; padding:12px 14px; margin-top:6px; }
+  .primary { width:100%; margin-top:16px; padding:14px; border:0; background:var(--accent); color:#fff; font-weight:700; font-size:1.1rem; }
+  .primary:disabled { opacity:.4; cursor:not-allowed; }
+  .result { text-align:center; }
+  .percent { font-size:4rem; font-weight:800; color:var(--accent); }
+  [hidden] { display:none; }
+  body { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }
+  main { width:100%; flex:1; }
+  footer { position:sticky; bottom:0; display:flex; justify-content:center; align-items:center; gap:10px; padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px)); background:#111a33; font-size:1rem; font-weight:800; letter-spacing:.5px; box-shadow:0 -4px 16px rgba(123,47,247,.45); }
+  footer::before { content:""; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg,#ffd54a,#ff6ec7,#4dd8ff,#ffd54a) 0 0/200% 100%; animation:shine 2s linear infinite; }
+  .credit { background:linear-gradient(90deg,#ffd54a,#ff6ec7,#4dd8ff,#fff,#ffd54a) 0 0/200% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:shine 2.5s linear infinite, glow 1.8s ease-in-out infinite alternate; }
+  .star { color:#ffd54a; animation:twinkle 1.2s ease-in-out infinite alternate; }
+  .star:last-child { animation-delay:.6s; }
+  @keyframes shine { to { background-position:-200% 0; } }
+  @keyframes glow { from { filter:drop-shadow(0 0 2px #ff6ec7); } to { filter:drop-shadow(0 0 9px #4dd8ff); } }
+  @keyframes twinkle { from { opacity:.3; transform:scale(.7) rotate(0); } to { opacity:1; transform:scale(1.25) rotate(90deg); } }
+  @media (prefers-reduced-motion:reduce) { footer::before, footer span { animation:none; } }
+  #timer { font-variant-numeric:tabular-nums; }
+  #timer.low { color:#ffd54a; }
+  .banner { text-align:center; background:#fff; padding:10px 12px 8px; border-bottom:3px solid #ffc83d; line-height:1.35; }
+  .banner .title { font-size:clamp(1.3rem,6.5vw,1.8rem); font-weight:800; color:var(--accent); }
+  .banner .sub { font-size:clamp(.9rem,4vw,1.1rem); font-weight:700; color:#b42318; letter-spacing:1px; }
+  .banner .place { font-size:clamp(.72rem,3.2vw,.85rem); color:#5b6475; margin-top:2px; }
+</style>
+</head>
+<body>
+<div class="banner">
+  <p class="title">Skill Training Centre</p>
+  <p class="sub">KYP DIGITAL MITRA</p>
+  <p class="place">📍 Manopali, Sahajitpur, Saran, Bihar</p>
+</div>
+<header><div class="bar"><span id="count"></span><span id="timer"></span><span id="score"></span></div></header>
+<main>
+  <noscript>Quiz चलाने के लिए JavaScript चालू करें।</noscript>
+  <section class="card" id="quiz" aria-live="polite">
+    <h1 id="question"></h1>
+    <div id="options"></div>
+    <p id="explain" hidden></p>
+    <button class="primary" id="next">Next Question</button>
+  </section>
+  <section class="card result" id="result" hidden>
+    <h2 id="heading"></h2>
+    <p class="percent" id="percent"></p>
+    <h2 id="ratio"></h2>
+    <button class="primary" id="restart">Restart Quiz</button>
+  </section>
+</main>
+<footer><span class="star" aria-hidden="true">✦</span><span class="credit">Developed by Sonu Sir</span><span class="star" aria-hidden="true">✦</span></footer>
+<script>
+// [question, options, correct index, explanation]
+const questions = [
+["ChatGPT को किस <strong>कंपनी</strong> ने बनाया है?","Google|OpenAI|Microsoft|Meta",1,"ChatGPT को OpenAI ने बनाया है।"],
+["ChatGPT <strong>पहली बार</strong> कब लॉन्च हुआ?","2018|2020|2022|2024",2,"ChatGPT पहली बार 2022 में लॉन्च हुआ।"],
+["GPT का <strong>पूरा नाम</strong> क्या है?","Generative Pre-trained Transformer|General Pre-trained Transformer|Generative Processing Technology|Generated Pre-tested Text",0,"GPT = Generative Pre-trained Transformer."],
+["ChatGPT किस <strong>प्रकार</strong> का टूल है?","सर्च इंजन|ऑपरेटिंग सिस्टम|वेब ब्राउज़र|AI चैटबॉट",3,"ChatGPT एक AI चैटबॉट है।"],
+["ChatGPT को दिया गया <strong>निर्देश या सवाल</strong> क्या कहलाता है?","Command|Prompt|Formula|Macro",1,"AI को दिया गया निर्देश Prompt कहलाता है।"],
+["ChatGPT किस <strong>तकनीक</strong> पर आधारित है?","Large Language Model|Blockchain|Expert Database|Image Recognition",0,"ChatGPT एक Large Language Model (LLM) पर आधारित है।"],
+["इनमें से कौन-सा काम ChatGPT कर सकता है?","केवल ईमेल लिखना|केवल अनुवाद करना|केवल कोड लिखना|उपरोक्त सभी",3,"ChatGPT ईमेल लिख सकता है, अनुवाद और कोडिंग भी कर सकता है।"],
+["ChatGPT के जवाब के बारे में कौन-सा कथन <strong>सही</strong> है?","हमेशा 100% सही होता है|गलत भी हो सकता है, इसलिए जाँच करें|हर बार एक जैसा होता है|केवल अंग्रेज़ी में होता है",1,"AI के जवाब गलत हो सकते हैं, इसलिए जाँच ज़रूरी है।"],
+["<strong>बेहतर जवाब</strong> के लिए Prompt कैसा होना चाहिए?","बहुत छोटा और अस्पष्ट|केवल एक शब्द|स्पष्ट और विस्तृत|बिना संदर्भ का",2,"स्पष्ट और विस्तृत Prompt से बेहतर जवाब मिलता है।"],
+["ChatGPT में <strong>नई बातचीत</strong> शुरू करने का विकल्प कौन-सा है?","New Chat|New Slide|New Window|Mail Merge",0,"New Chat से नई बातचीत शुरू होती है।"],
+["Grammarly का <strong>मुख्य उपयोग</strong> क्या है?","कोड चलाना|अंग्रेज़ी लेखन की गलतियाँ सुधारना|अकाउंटिंग|फोटो डिज़ाइन",1,"Grammarly अंग्रेज़ी लेखन सुधारने का टूल है।"],
+["Grammarly <strong>मुख्य रूप से</strong> किस भाषा के लिए बना है?","हिंदी|फ़्रेंच|अंग्रेज़ी|संस्कृत",2,"Grammarly मुख्य रूप से अंग्रेज़ी के लिए बना है।"],
+["Grammarly इनमें से किसकी जाँच करता है?","केवल Spelling|केवल Grammar|केवल Punctuation|उपरोक्त सभी",3,"यह Spelling, Grammar और Punctuation तीनों जाँचता है।"],
+["Grammarly का <strong>Browser Extension</strong> क्या करता है?","वेबसाइट पर लिखते समय सुझाव देता है|इंटरनेट की स्पीड बढ़ाता है|वायरस हटाता है|फाइल ज़िप करता है",0,"Extension वेबसाइटों पर लिखते समय सुझाव देता है।"],
+["लेखन का <strong>लहजा</strong> बताने वाला फीचर कौन-सा है?","Spell Checker|Tone Detector|Thesaurus|Word Count",1,"Tone Detector लेखन का लहजा बताता है।"],
+["Tone Detector किस प्रकार के <strong>लहजे</strong> की पहचान में मदद करता है?","Bold या Italic|Portrait या Landscape|औपचारिक या दोस्ताना|Uppercase या Lowercase",2,"जैसे लेखन औपचारिक (Formal) है या दोस्ताना (Friendly)।"],
+["<strong>कॉपी की गई सामग्री</strong> पहचानने वाला फीचर कौन-सा है?","Thesaurus|Tone Detector|Plagiarism Checker|Spell Checker",2,"Plagiarism Checker कॉपी की गई सामग्री पहचानता है।"],
+["Grammarly के <strong>प्लान</strong> के बारे में क्या सही है?","केवल पैसे देकर चलता है|मुफ़्त प्लान भी उपलब्ध है|केवल सरकारी लोगों के लिए है|केवल CD से मिलता है",1,"Grammarly में मुफ़्त और पैसे वाले दोनों प्लान हैं।"],
+["Grammarly के <strong>“Clarity”</strong> सुझाव किससे जुड़े हैं?","वाक्य को साफ़ और आसान बनाने से|स्पेलिंग की गिनती से|कॉपी सामग्री खोजने से|फोटो के रेज़ोल्यूशन से",0,"Clarity सुझाव वाक्य को साफ़ और आसान बनाते हैं।"],
+["इनमें से किस वाक्य को Grammarly <strong>गलत</strong> बताएगा?","She goes to school.|I am a student.|He go to market.|They are playing.",2,"He के साथ verb में s/es लगता है।"],
+["“He go to market.” में <strong>go</strong> की जगह सही शब्द क्या होगा?","going|goes|gone|to go",1,"सही वाक्य: He goes to market."],
+["Grammarly का सुझाव लागू करने से <strong>पहले</strong> क्या करना चाहिए?","कंप्यूटर बंद करें|पूरी फाइल हटा दें|बिना पढ़े सब स्वीकार करें|पढ़कर देखें कि अर्थ सही रहता है",3,"सुझाव पढ़कर जाँचें कि अर्थ न बदले।"],
+["Gemini AI किस <strong>कंपनी</strong> का है?","OpenAI|Google|Apple|Amazon",1,"Gemini, Google का AI है।"],
+["Gemini का <strong>पुराना नाम</strong> क्या था?","Bard|Siri|Alexa|Cortana",0,"Gemini पहले Bard कहलाता था।"],
+["Gemini किस प्रकार का AI है?","केवल Text AI|केवल Voice AI|Multimodal AI|केवल Image AI",2,"Gemini एक Multimodal AI है।"],
+["<strong>Multimodal</strong> का अर्थ क्या है?","कई कंप्यूटर जोड़ना|टेक्स्ट, इमेज, ऑडियो जैसे कई प्रकार के डेटा समझना|कई भाषाओं में केवल टेक्स्ट लिखना|कई यूज़र का एक साथ लॉगिन करना",1,"Multimodal AI कई प्रकार के डेटा समझता है।"],
+["Gemini के लिए <strong>सामान्यतः</strong> किस खाते से लॉगिन किया जाता है?","Apple ID|Microsoft Account|Facebook Account|Google Account",3,"Gemini में Google Account से लॉगिन होता है।"],
+["Gemini किन Google ऐप्स के साथ काम कर सकता है?","केवल Gmail|केवल Google Docs|केवल Google Drive|उपरोक्त सभी",3,"Gemini, Gmail, Docs और Drive के साथ काम कर सकता है।"],
+["Gemini से <strong>आवाज़</strong> में सवाल पूछने के लिए किसका उपयोग होता है?","Scanner|Microphone|Speaker|Webcam",1,"आवाज़ Microphone से इनपुट होती है।"],
+["Gemini में फोटो <strong>अपलोड</strong> करके क्या किया जा सकता है?","फोटो के बारे में सवाल पूछना|मोबाइल चार्ज करना|RAM बढ़ाना|सिम बदलना",0,"Gemini अपलोड की गई फोटो समझकर जवाब देता है।"],
+["AI टूल में कौन-सी जानकारी <strong>साझा नहीं</strong> करनी चाहिए?","सामान्य ज्ञान का सवाल|कविता का विषय|OTP और पासवर्ड|अंग्रेज़ी का वाक्य",2,"OTP और पासवर्ड गोपनीय होते हैं।"],
+["इनमें से कौन-सा AI चैटबॉट <strong>नहीं</strong> है?","ChatGPT|Gemini|Microsoft Copilot|MS Paint",3,"MS Paint ड्रॉइंग टूल है; बाकी तीनों AI चैटबॉट हैं।"]
+];
+
+const $ = (id) => document.getElementById(id);
+const QUIZ_SECONDS = 10 * 60;
+let current = 0;
+let chosen = [];
+let endTime = 0;
+let timerId = null;
+
+const getScore = () => questions.filter((question, i) => chosen[i] === question[2]).length;
+
+const updateHeader = () => {
+  $("count").textContent = `Q: ${current + 1}/${questions.length}`;
+  $("score").textContent = `Score: ${getScore()}`;
+};
+
+const showAnswer = () => {
+  const [, , answer, explanation] = questions[current];
+  const picked = chosen[current];
+  const buttons = [...$("options").children];
+  buttons.forEach((button) => { button.disabled = true; });
+  buttons[answer].classList.add("correct");
+  if (picked !== answer) buttons[picked].classList.add("wrong");
+  $("explain").textContent = `${picked === answer ? "✅ सही!" : "❌ गलत!"} ${explanation}`;
+  $("explain").hidden = false;
+  $("next").disabled = false;
+};
+
+const showQuestion = () => {
+  const [text, options] = questions[current];
+  $("question").innerHTML = text;
+  $("explain").hidden = true;
+  $("next").disabled = true;
+  $("next").textContent = current === questions.length - 1 ? "Result देखें" : "Next Question";
+  $("options").replaceChildren(...options.split("|").map((label, index) => {
+    const button = document.createElement("button");
+    button.className = "option";
+    button.textContent = `(${"ABCD"[index]}) ${label}`;
+    button.addEventListener("click", () => {
+      chosen[current] = index;
+      showAnswer();
+      updateHeader();
+    });
+    return button;
+  }));
+  if (chosen[current] !== undefined) showAnswer();
+  updateHeader();
+  window.scrollTo(0, 0);
+};
+
+const showResult = (heading) => {
+  clearInterval(timerId);
+  const score = getScore();
+  $("quiz").hidden = true;
+  $("result").hidden = false;
+  $("heading").textContent = heading;
+  $("score").textContent = `Score: ${score}`;
+  $("percent").textContent = `${Math.round((score / questions.length) * 100)}%`;
+  $("ratio").textContent = `${score}/${questions.length} सही`;
+  window.scrollTo(0, 0);
+};
+
+const tick = () => {
+  const left = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+  const minutes = String(Math.floor(left / 60)).padStart(2, "0");
+  const seconds = String(left % 60).padStart(2, "0");
+  $("timer").textContent = `⏱ ${minutes}:${seconds}`;
+  $("timer").classList.toggle("low", left <= 60);
+  if (left === 0) showResult("⏰ समय समाप्त! आपका Score Card");
+};
+
+const startQuiz = () => {
+  current = 0;
+  chosen = [];
+  endTime = Date.now() + QUIZ_SECONDS * 1000;
+  $("result").hidden = true;
+  $("quiz").hidden = false;
+  showQuestion();
+  clearInterval(timerId);
+  timerId = setInterval(tick, 500);
+  tick();
+};
+
+$("next").addEventListener("click", () => {
+  if (current < questions.length - 1) {
+    current++;
+    showQuestion();
+  } else {
+    showResult("आपका Score Card");
+  }
+});
+
+$("restart").addEventListener("click", startQuiz);
+
+startQuiz();
+</script>
+</body>
+</html>
